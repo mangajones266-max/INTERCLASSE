@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Prancheta Tática - Interclasse Futsal</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: #1e1e1e;
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 20px;
+            background-color: #2d2d2d;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            z-index: 1000;
+            height: 80px;
+        }
+
+        .team-section {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .team-input {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .team-input label {
+            font-size: 12px;
+            margin-bottom: 2px;
+            font-weight: bold;
+        }
+
+        .team-input input[type="text"] {
+            padding: 4px;
+            border-radius: 4px;
+            border: 1px solid #444;
+            background-color: #1e1e1e;
+            color: white;
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+            outline: none;
+            width: 90px;
+        }
+
+        .color-picker-container {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .color-picker-container input[type="color"] {
+            width: 26px;
+            height: 26px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            background: none;
+        }
+
+        .formations-group {
+            display: flex;
+            gap: 4px;
+            background-color: #1e1e1e;
+            padding: 4px;
+            border-radius: 6px;
+            border: 1px solid #444;
+        }
+
+        .btn-formation {
+            padding: 6px 10px;
+            border: none;
+            border-radius: 4px;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+            font-size: 12px;
+        }
+
+        .btn-blue { background-color: #007acc; }
+        .btn-blue:hover { background-color: #005999; }
+        .btn-red { background-color: #d9534f; }
+        .btn-red:hover { background-color: #c9302c; }
+
+        .center-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .btn-green { background-color: #28a745; color: #fff; }
+        .btn-green:hover { background-color: #218838; }
+
+        .slider-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #1e1e1e;
+            padding: 5px 15px;
+            border-radius: 6px;
+            border: 1px solid #444;
+        }
+
+        .slider-container label {
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #f0ad4e;
+        }
+
+        .slider-container input[type="range"] {
+            width: 120px;
+            cursor: pointer;
+        }
+
+        .btn-action {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 4px;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+            font-size: 13px;
+        }
+
+        .btn-yellow { background-color: #f0ad4e; color: #000; }
+        .btn-yellow:hover { background-color: #ec971f; }
+        .btn-dark { background-color: #444; }
+        .btn-dark:hover { background-color: #333; }
+
+        .court-wrapper {
+            position: relative;
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #1e1e1e;
+            padding: 80px 100px 30px 100px;
+            overflow: hidden;
+        }
+
+        .court-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 1400px;
+            max-height: 85%;
+            aspect-ratio: 2 / 1;
+            background-color: hsl(235, 11%, 60%);
+            border: 4px solid #fff;
+            border-radius: 4px;
+            overflow: visible;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+            cursor: crosshair;
+        }
+
+        .center-line {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 4px;
+            height: 100%;
+            background-color: #fff;
+            transform: translateX(-50%);
+        }
+
+        .center-circle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 140px;
+            height: 140px;
+            border: 4px solid #fff;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .penalty-area {
+            position: absolute;
+            top: 50%;
+            width: 20%;
+            height: 94%;
+            border: 4px solid #fff;
+            transform: translateY(-50%);
+        }
+
+        .penalty-area.left {
+            left: 0;
+            border-left: none;
+            border-radius: 0 100% 100% 0 / 0 50% 50% 0;
+        }
+
+        .penalty-area.right {
+            right: 0;
+            border-right: none;
+            border-radius: 100% 0 0 100% / 50% 0 0 50%;
+        }
+
+        .goal {
+            position: absolute;
+            top: 50%;
+            height: 25%;
+            width: 20px;
+            border: 4px solid #fff;
+            transform: translateY(-50%);
+            background-color: rgba(255, 255, 255, 0.2);
+            z-index: 2;
+        }
+
+        .goal.left {
+            left: -24px;
+            border-right: none;
+            border-radius: 10px 0 0 10px;
+        }
+
+        .goal.right {
+            right: -24px;
+            border-left: none;
+            border-radius: 0 10px 10px 0;
+        }
+
+        .draggable {
+            position: absolute;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: grab;
+            border-radius: 50%;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            transition: box-shadow 0.2s;
+        }
+
+        .draggable:active {
+            cursor: grabbing;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.6);
+            z-index: 100;
+        }
+
+        .player {
+            width: 75px;
+            height: 75px;
+            font-weight: bold;
+            font-size: 16px;
+            text-align: center;
+            line-height: 1.1;
+            padding: 2px;
+            word-break: break-word;
+        }
+
+        .team-a { background-color: #2196F3; border: 3px solid #fff; color: #ffffff; }
+        .team-b { background-color: #F44336; border: 3px solid #fff; color: #ffffff; }
+
+        .captain-badge {
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #f0ad4e;
+            color: #000;
+            font-size: 12px;
+            font-weight: bold;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            z-index: 20;
+        }
+
+        .ball {
+            width: 40px;
+            height: 40px;
+            background-color: #fff;
+            border: 3px solid #000;
+            background-image: radial-gradient(circle at center, #000 25%, transparent 30%);
+            background-size: 15px 15px;
+            z-index: 15;
+        }
+
+        .reserve-player {
+            z-index: 20;
+        }
+
+        body.vertical-court .court-wrapper {
+            padding: 25px 35px 25px 35px;
+        }
+
+        body.vertical-court .court-container {
+            width: auto;
+            height: 86%;
+            max-width: 90%;
+            max-height: 86%;
+            aspect-ratio: 1 / 2;
+        }
+
+        body.vertical-court .center-line {
+            top: 50%;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            transform: translateY(-50%);
+        }
+
+        body.vertical-court .center-circle {
+            width: 95px;
+            height: 95px;
+        }
+
+        body.vertical-court .penalty-area {
+            top: auto;
+            left: 50%;
+            width: 94%;
+            height: 20%;
+            transform: translateX(-50%);
+        }
+
+        body.vertical-court .penalty-area.left {
+            top: 0;
+            border-left: 4px solid #fff;
+            border-right: 4px solid #fff;
+            border-bottom: 4px solid #fff;
+            border-top: none;
+            border-radius: 0 0 50% 50% / 0 0 100% 100%;
+        }
+
+        body.vertical-court .penalty-area.right {
+            bottom: 0;
+            right: auto;
+            border-left: 4px solid #fff;
+            border-right: 4px solid #fff;
+            border-top: 4px solid #fff;
+            border-bottom: none;
+            border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+        }
+
+        body.vertical-court .goal {
+            top: auto;
+            left: 50%;
+            width: 25%;
+            height: 20px;
+            transform: translateX(-50%);
+        }
+
+        body.vertical-court .goal.left {
+            top: -24px;
+            left: 50%;
+            border-left: 4px solid #fff;
+            border-right: 4px solid #fff;
+            border-bottom: 4px solid #fff;
+            border-top: none;
+            border-radius: 10px 10px 0 0;
+        }
+
+        body.vertical-court .goal.right {
+            bottom: -24px;
+            right: auto;
+            left: 50%;
+            border-left: 4px solid #fff;
+            border-right: 4px solid #fff;
+            border-top: 4px solid #fff;
+            border-bottom: none;
+            border-radius: 0 0 10px 10px;
+        }
+
+        body.vertical-court .player {
+            width: 54px;
+            height: 54px;
+            font-size: 12px;
+        }
+
+        body.vertical-court .ball {
+            width: 28px;
+            height: 28px;
+        }
+
+        @media (max-width: 900px) {
+            .controls {
+                height: auto;
+                flex-wrap: wrap;
+                padding: 6px 8px;
+                gap: 5px;
+            }
+            .center-controls {
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 5px;
+            }
+            .team-section {
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 5px;
+            }
+            .formations-group {
+                flex-wrap: wrap;
+                gap: 3px;
+                padding: 3px;
+            }
+            .btn-formation {
+                padding: 4px 7px;
+                font-size: 11px;
+            }
+            .btn-action {
+                padding: 6px 9px;
+                font-size: 12px;
+            }
+            .slider-container {
+                padding: 3px 10px;
+            }
+            .slider-container input[type="range"] {
+                width: 85px;
+            }
+            .team-input input[type="text"] {
+                width: 70px;
+                font-size: 12px;
+            }
+            .court-wrapper {
+                padding: 20px 35px 20px 35px;
+            }
+            .court-container {
+                width: auto;
+                height: 86%;
+                max-width: 90%;
+                max-height: 86%;
+                aspect-ratio: 1 / 2;
+            }
+            .center-line {
+                top: 50%;
+                left: 0;
+                width: 100%;
+                height: 4px;
+                transform: translateY(-50%);
+            }
+            .center-circle {
+                width: 70px;
+                height: 70px;
+            }
+            .penalty-area {
+                top: auto;
+                left: 50%;
+                width: 94%;
+                height: 20%;
+                transform: translateX(-50%);
+            }
+            .penalty-area.left {
+                top: 0;
+                border-left: 4px solid #fff;
+                border-right: 4px solid #fff;
+                border-bottom: 4px solid #fff;
+                border-top: none;
+                border-radius: 0 0 50% 50% / 0 0 100% 100%;
+            }
+            .penalty-area.right {
+                bottom: 0;
+                right: auto;
+                border-left: 4px solid #fff;
+                border-right: 4px solid #fff;
+                border-top: 4px solid #fff;
+                border-bottom: none;
+                border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+            }
+            .goal {
+                top: auto;
+                left: 50%;
+                width: 25%;
+                height: 16px;
+                transform: translateX(-50%);
+            }
+            .goal.left {
+                top: -20px;
+                left: 50%;
+                border-left: 4px solid #fff;
+                border-right: 4px solid #fff;
+                border-bottom: 4px solid #fff;
+                border-top: none;
+                border-radius: 8px 8px 0 0;
+            }
+            .goal.right {
+                bottom: -20px;
+                right: auto;
+                left: 50%;
+                border-left: 4px solid #fff;
+                border-right: 4px solid #fff;
+                border-top: 4px solid #fff;
+                border-bottom: none;
+                border-radius: 0 0 8px 8px;
+            }
+            .player {
+                width: 44px;
+                height: 44px;
+                font-size: 10px;
+            }
+            .ball {
+                width: 22px;
+                height: 22px;
+            }
+            .captain-badge {
+                width: 15px;
+                height: 15px;
+                font-size: 9px;
+                bottom: -5px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="controls">
+        <div class="team-section">
+            <div class="team-input">
+                <label>Time A</label>
+                <input type="text" id="team-a-name" value="92" oninput="updateTeamName('A')">
+            </div>
+            <div class="color-picker-container">
+                <input type="color" id="color-a" value="#ffffff" onchange="changeTeamColor('A')" title="Cor Texto A">
+            </div>
+            <div class="formations-group">
+                <button class="btn-formation btn-blue" onclick="applyFormation('A', '1-2-2')">1-2-2</button>
+                <button class="btn-formation btn-blue" onclick="applyFormation('A', '1-3-1')">1-3-1</button>
+                <button class="btn-formation btn-blue" onclick="applyFormation('A', '1-1-3')">1-1-3</button>
+                <button class="btn-formation btn-blue" onclick="applyFormation('A', '1-1-2-1')">1-1-2-1</button>
+            </div>
+        </div>
+
+        <div class="center-controls">
+            <button class="btn-action btn-green" onclick="toggleVerticalCourt()" id="btn-celular">Celular</button>
+            <div class="slider-container">
+                <label>Offensividade (Abertura): <span id="slider-val">5</span></label>
+                <input type="range" id="offensividade" min="1" max="10" value="5" oninput="onSliderChange()">
+            </div>
+            <button class="btn-action btn-yellow" onclick="clearArrows()">Limpar Setas</button>
+            <button class="btn-action btn-dark" onclick="resetPositions()">Resetar</button>
+            <button class="btn-action btn-red" style="color: white;" onclick="applyCustom91()">91</button>
+            <button class="btn-action btn-red" style="color: white;" onclick="applyCustom83()">83</button>
+            <button class="btn-action btn-red" style="color: white;" onclick="applyCustom82()">82</button>
+        </div>
+
+        <div class="team-section">
+            <div class="formations-group">
+                <button class="btn-formation btn-red" onclick="applyFormation('B', '1-2-2')">1-2-2</button>
+                <button class="btn-formation btn-red" onclick="applyFormation('B', '1-3-1')">1-3-1</button>
+                <button class="btn-formation btn-red" onclick="applyFormation('B', '1-1-3')">1-1-3</button>
+                <button class="btn-formation btn-red" onclick="applyFormation('B', '1-1-2-1')">1-1-2-1</button>
+                <button class="btn-formation btn-red" onclick="applyCustom82()">82</button>
+            </div>
+            <div class="color-picker-container">
+                <input type="color" id="color-b" value="#ffffff" onchange="changeTeamColor('B')" title="Cor Texto B">
+            </div>
+            <div class="team-input">
+                <label>Time B</label>
+                <input type="text" id="team-b-name" value="81" oninput="updateTeamName('B')">
+            </div>
+        </div>
+    </div>
+
+    <div class="court-wrapper">
+        <div class="court-container" id="court">
+            <div class="center-line"></div>
+            <div class="center-circle"></div>
+            
+            <div class="penalty-area left"></div>
+            <div class="penalty-area right"></div>
+
+            <div class="goal left"></div>
+            <div class="goal right"></div>
+
+            <canvas id="arrowCanvas"></canvas>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('contextmenu', event => event.preventDefault());
+
+        const GK_FUNDO = -1;
+        const GK_LADOS = 0;
+        const FIXO_FUNDO = 0;
+        const FIXO_LADOS = 0;
+        const ALA_FUNDO = 0;
+        const ALA_LADOS = 0;
+        const PIVO_FUNDO = 0;
+        const PIVO_LADOS = 0;
+        const GERAL_FUNDO = 0;
+        const GERAL_LADOS = 0;
+        const RESERVA_FUNDO = 3;
+        const RESERVA_LADOS = 0;
+
+        const GK_FUNDO_CELULAR = -2;
+        const GK_LADOS_CELULAR = 0;
+        const FIXO_FUNDO_CELULAR = 0;
+        const FIXO_LADOS_CELULAR = 0;
+        const ALA_FUNDO_CELULAR = 0;
+        const ALA_LADOS_CELULAR = 0;
+        const PIVO_FUNDO_CELULAR = 3;
+        const PIVO_LADOS_CELULAR = 0;
+        const GERAL_FUNDO_CELULAR = 0;
+        const GERAL_LADOS_CELULAR = 0;
+        const RESERVA_FUNDO_CELULAR = 5;
+        const RESERVA_LADOS_CELULAR = 0;
+
+        const court = document.getElementById('court');
+        const canvas = document.getElementById('arrowCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let activeElement = null;
+        let offsetX = 0;
+        let offsetY = 0;
+
+        let isDrawing = false;
+        let startX = 0;
+        let startY = 0;
+        let currentX = 0;
+        let currentY = 0;
+        let savedArrows = [];
+
+        let currentFormationA = '1-1-2-1';
+        let currentFormationB = '1-1-2-1';
+        let isVerticalMode = false;
+
+        const defaultPositions = {
+            A: [
+                { x: 15, y: 50, name: 'Brayan' },
+                { x: 30, y: 25, name: 'Big' },
+                { x: 30, y: 75, name: 'Davi' },
+                { x: 45, y: 50, name: 'Henrique' },
+                { x: 3, y: 50, name: 'João Victor' }
+            ],
+            B: [
+                { x: 54, y: 50, name: 'Kaique' },
+                { x: 65, y: 25, name: 'Guilherme' },
+                { x: 65, y: 75, name: 'Adiel' },
+                { x: 75, y: 50, name: 'Leopoldo' },
+                { x: 97, y: 50, name: 'Bibi' }
+            ]
+        };
+
+        const formations = {
+            '1-2-2': [
+                {x: 20, y: 25},
+                {x: 45, y: 25},
+                {x: 20, y: 75},
+                {x: 45, y: 75}
+            ],
+            '1-3-1': [
+                {x: 20, y: 25},
+                {x: 20, y: 50},
+                {x: 20, y: 75},
+                {x: 45, y: 50}
+            ],
+            '1-1-3': [
+                {x: 15, y: 50},
+                {x: 40, y: 20},
+                {x: 40, y: 50},
+                {x: 40, y: 80}
+            ],
+            '1-1-2-1': [
+                {x: 15, y: 50},
+                {x: 30, y: 25},
+                {x: 30, y: 75},
+                {x: 45, y: 50}
+            ]
+        };
+
+        function setPos(el, x, y, isReserve = false, team = '') {
+            if (isReserve) {
+                const resFundo = isVerticalMode ? RESERVA_FUNDO_CELULAR : RESERVA_FUNDO;
+                const resLados = isVerticalMode ? RESERVA_LADOS_CELULAR : RESERVA_LADOS;
+
+                if (isVerticalMode) {
+                    let leftPos = team === 'A' ? -10 : 110;
+                    let topPos = 50;
+                    if (team === 'A') {
+                        leftPos = leftPos - resFundo;
+                    } else {
+                        leftPos = leftPos + resFundo;
+                    }
+                    topPos = topPos + resLados;
+                    el.style.left = `${leftPos}%`;
+                    el.style.top = `${topPos}%`;
+                } else {
+                    let leftPos = team === 'A' ? 30 : 75;
+                    let topPos = -15;
+                    leftPos = leftPos + resLados;
+                    topPos = topPos + resFundo;
+                    el.style.left = `${leftPos}%`;
+                    el.style.top = `${topPos}%`;
+                }
+                return;
+            }
+
+            if (!el.classList.contains('ball') && !isReserve) {
+                el.dataset.baseX = x;
+                el.dataset.baseY = y;
+
+                let fundo = isVerticalMode ? GERAL_FUNDO_CELULAR : GERAL_FUNDO;
+                let lados = isVerticalMode ? GERAL_LADOS_CELULAR : GERAL_LADOS;
+                const isGk = x <= 8 || x >= 92;
+
+                if (isGk) {
+                    fundo += isVerticalMode ? GK_FUNDO_CELULAR : GK_FUNDO;
+                    lados += isVerticalMode ? GK_LADOS_CELULAR : GK_LADOS;
+                } else if (y <= 30 || y >= 70) {
+                    fundo += isVerticalMode ? ALA_FUNDO_CELULAR : ALA_FUNDO;
+                    lados += isVerticalMode ? ALA_LADOS_CELULAR : ALA_LADOS;
+                } else if (x >= 40 && x <= 60) {
+                    fundo += isVerticalMode ? PIVO_FUNDO_CELULAR : PIVO_FUNDO;
+                    lados += isVerticalMode ? PIVO_LADOS_CELULAR : PIVO_LADOS;
+                } else {
+                    fundo += isVerticalMode ? FIXO_FUNDO_CELULAR : FIXO_FUNDO;
+                    lados += isVerticalMode ? FIXO_LADOS_CELULAR : FIXO_LADOS;
+                }
+
+                if (x < 50) {
+                    x = x - fundo;
+                } else if (x > 50) {
+                    x = x + fundo;
+                }
+                y = y + lados;
+            }
+
+            if (isVerticalMode) {
+                const spreadY = 50 + (y - 50) * 1.15;
+                el.style.left = `${spreadY}%`;
+                el.style.top = `${x}%`;
+            } else {
+                el.style.left = `${x}%`;
+                el.style.top = `${y}%`;
+            }
+        }
+
+        function resizeCanvas() {
+            canvas.width = court.clientWidth;
+            canvas.height = court.clientHeight;
+            redrawCanvas();
+        }
+
+        function applyOrientationState(vertical) {
+            if (isVerticalMode === vertical) return;
+            isVerticalMode = vertical;
+            clearArrows();
+            if (vertical) {
+                document.body.classList.add('vertical-court');
+            } else {
+                document.body.classList.remove('vertical-court');
+            }
+            const draggables = document.querySelectorAll('.draggable');
+            draggables.forEach(el => {
+                const isReserve = el.classList.contains('reserve-player');
+                const team = el.classList.contains('team-a') ? 'A' : (el.classList.contains('team-b') ? 'B' : '');
+                if (isReserve) {
+                    setPos(el, 0, 0, true, team);
+                } else if (el.classList.contains('ball')) {
+                    setPos(el, 50, 50, false);
+                } else if (el.dataset.baseX !== undefined) {
+                    setPos(el, parseFloat(el.dataset.baseX), parseFloat(el.dataset.baseY), false, team);
+                } else {
+                    const origX = parseFloat(el.style.left) || 50;
+                    const origY = parseFloat(el.style.top) || 50;
+                    setPos(el, origX, origY, false, team);
+                }
+            });
+            setTimeout(resizeCanvas, 50);
+        }
+
+        function toggleVerticalCourt() {
+            applyOrientationState(!isVerticalMode);
+        }
+
+        function checkMobileAutoAdjust(force = false) {
+            const isMobile = window.innerWidth <= 900 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            if (force || isMobile) {
+                if (!isVerticalMode) {
+                    applyOrientationState(true);
+                }
+            } else {
+                if (isVerticalMode) {
+                    applyOrientationState(false);
+                }
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+        });
+
+        function redrawCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = '#00BFFF';
+            ctx.fillStyle = '#00BFFF';
+            ctx.lineWidth = 5;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            savedArrows.forEach(arrow => {
+                drawArrow(arrow.x1, arrow.y1, arrow.x2, arrow.y2);
+            });
+
+            if (isDrawing) {
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(currentX, currentY);
+                ctx.stroke();
+                drawArrowHead(startX, startY, currentX, currentY);
+            }
+        }
+
+        function drawArrow(x1, y1, x2, y2) {
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+            drawArrowHead(x1, y1, x2, y2);
+        }
+
+        function drawArrowHead(x1, y1, x2, y2) {
+            const angle = Math.atan2(y2 - y1, x2 - x1);
+            const headLen = 22;
+            
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+            ctx.lineTo(x2, y2);
+            ctx.fill();
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            if (e.button === 2) {
+                isDrawing = true;
+                const rect = canvas.getBoundingClientRect();
+                startX = (e.clientX - rect.left) * (canvas.width / rect.width);
+                startY = (e.clientY - rect.top) * (canvas.height / rect.height);
+                currentX = startX;
+                currentY = startY;
+            } else if (e.button === 0) {
+                clearArrows();
+            }
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (!isDrawing) return;
+            const rect = canvas.getBoundingClientRect();
+            currentX = (e.clientX - rect.left) * (canvas.width / rect.width);
+            currentY = (e.clientY - rect.top) * (canvas.height / rect.height);
+            redrawCanvas();
+        });
+
+        window.addEventListener('mouseup', (e) => {
+            if (isDrawing && e.button === 2) {
+                isDrawing = false;
+                savedArrows.push({ x1: startX, y1: startY, x2: currentX, y2: currentY });
+                redrawCanvas();
+            }
+        });
+
+        let touchStartTime = 0;
+        canvas.addEventListener('touchstart', (e) => {
+            touchStartTime = Date.now();
+            isDrawing = true;
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            startX = (touch.clientX - rect.left) * (canvas.width / rect.width);
+            startY = (touch.clientY - rect.top) * (canvas.height / rect.height);
+            currentX = startX;
+            currentY = startY;
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (!isDrawing) return;
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            currentX = (touch.clientX - rect.left) * (canvas.width / rect.width);
+            currentY = (touch.clientY - rect.top) * (canvas.height / rect.height);
+            redrawCanvas();
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', () => {
+            if (isDrawing) {
+                isDrawing = false;
+                if (Date.now() - touchStartTime < 250) {
+                    clearArrows();
+                } else {
+                    savedArrows.push({ x1: startX, y1: startY, x2: currentX, y2: currentY });
+                    redrawCanvas();
+                }
+            }
+        });
+
+        function clearArrows() {
+            savedArrows = [];
+            redrawCanvas();
+        }
+
+        function setCaptainBadge(player, isCaptain) {
+            let badge = player.querySelector('.captain-badge');
+            if (isCaptain) {
+                if (!badge) {
+                    badge = document.createElement('div');
+                    badge.className = 'captain-badge';
+                    badge.innerText = 'C';
+                    player.appendChild(badge);
+                }
+                player.dataset.captain = 'true';
+            } else {
+                if (badge) badge.remove();
+                delete player.dataset.captain;
+            }
+        }
+
+        function createPlayer(team, index, x, y, name, isReserve = false) {
+            const player = document.createElement('div');
+            player.className = `draggable player team-${team.toLowerCase()}` + (isReserve ? ' reserve-player' : '');
+            player.dataset.name = name;
+            setPos(player, x, y, isReserve, team);
+            
+            const nameSpan = document.createElement('span');
+            nameSpan.innerText = name;
+            player.appendChild(nameSpan);
+
+            if ((team === 'A' && name === 'Henrique') || (team === 'B' && (name === 'Severo' || name === 'Guilherme'))) {
+                const badge = document.createElement('div');
+                badge.className = 'captain-badge';
+                badge.innerText = 'C';
+                player.appendChild(badge);
+                player.dataset.captain = 'true';
+            }
+
+            player.addEventListener('dblclick', (e) => {
+                e.stopPropagation();
+                const newName = prompt("Digite o nome do jogador:", nameSpan.innerText);
+                if (newName !== null && newName.trim() !== "") {
+                    nameSpan.innerText = newName.trim();
+                    player.dataset.name = newName.trim();
+                }
+            });
+
+            makeDraggable(player);
+            court.appendChild(player);
+        }
+
+        function createBall() {
+            const ball = document.createElement('div');
+            ball.className = 'draggable ball';
+            setPos(ball, 50, 50, false);
+            
+            ball.addEventListener('dblclick', (e) => {
+                e.stopPropagation();
+                const newName = prompt("Digite o nome da bola:", ball.innerText);
+                if (newName !== null && newName.trim() !== "") {
+                    ball.innerText = newName.trim();
+                }
+            });
+
+            makeDraggable(ball);
+            court.appendChild(ball);
+        }
+
+        function makeDraggable(el) {
+            el.addEventListener('mousedown', startDrag);
+            el.addEventListener('touchstart', startDrag, { passive: false });
+
+            function startDrag(e) {
+                if (!e.touches && e.button !== 0) return;
+                e.stopPropagation();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+                activeElement = el;
+                
+                const rect = el.getBoundingClientRect();
+                offsetX = clientX - rect.left - (rect.width / 2);
+                offsetY = clientY - rect.top - (rect.height / 2);
+
+                el.style.zIndex = 100;
+            }
+        }
+
+        function drag(e) {
+            if (!activeElement) return;
+            
+            if (e.cancelable) e.preventDefault(); 
+
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+            const courtRect = court.getBoundingClientRect();
+            
+            let newX = clientX - courtRect.left - offsetX;
+            let newY = clientY - courtRect.top - offsetY;
+
+            activeElement.style.left = `${(newX / courtRect.width) * 100}%`;
+            activeElement.style.top = `${(newY / courtRect.height) * 100}%`;
+        }
+
+        function stopDrag() {
+            if (activeElement) {
+                activeElement.style.zIndex = '';
+                activeElement = null;
+            }
+        }
+
+        document.addEventListener('mousemove', drag);
+        document.addEventListener('mouseup', stopDrag);
+        document.addEventListener('touchmove', drag, { passive: false });
+        document.addEventListener('touchend', stopDrag);
+
+        function updateTeamName(team) {
+            const input = document.getElementById(`team-${team.toLowerCase()}-name`);
+        }
+
+        function changeTeamColor(team) {
+            const color = document.getElementById(`color-${team.toLowerCase()}`).value;
+            const players = document.querySelectorAll(`.team-${team.toLowerCase()}`);
+            players.forEach(p => {
+                p.style.color = color;
+            });
+        }
+
+        function onSliderChange() {
+            const val = document.getElementById('offensividade').value;
+            document.getElementById('slider-val').innerText = val;
+            applyFormation('A', currentFormationA, false);
+            applyFormation('B', currentFormationB, false);
+        }
+
+        function applyFormation(team, type, updateState = true) {
+            if (updateState) {
+                if (team === 'A') currentFormationA = type;
+                if (team === 'B') currentFormationB = type;
+            }
+
+            const players = document.querySelectorAll(`.team-${team.toLowerCase()}:not(.reserve-player)`);
+            const positions = formations[type];
+            
+            const sliderVal = parseInt(document.getElementById('offensividade').value);
+            const mult = 0.6 + (sliderVal / 10) * 0.8;
+
+            players.forEach((p, i) => {
+                if (i < 4) {
+                    let px = positions[i].x;
+                    let py = positions[i].y;
+                    
+                    if (team === 'B') {
+                        px = 100 - px;
+                    }
+
+                    let finalX = 50 + (px - 50) * mult;
+                    let finalY = 50 + (py - 50) * mult;
+
+                    setPos(p, finalX, finalY, false, team);
+                }
+            });
+        }
+
+        function applyCustom91() {
+            document.getElementById('team-b-name').value = '91';
+            const players = document.querySelectorAll('.team-b:not(.reserve-player)');
+            const names = ['Mbappé', 'João', 'Amigo', 'Alemão', 'Victor'];
+            const positions = [
+                {x: 54, y: 50},
+                {x: 65, y: 25},
+                {x: 65, y: 75},
+                {x: 75, y: 50},
+                {x: 97, y: 50}
+            ];
+            
+            players.forEach((p, i) => {
+                if (i < 5) {
+                    p.dataset.name = names[i];
+                    p.querySelector('span').innerText = names[i];
+                    setPos(p, positions[i].x, positions[i].y, false, 'B');
+                    setCaptainBadge(p, names[i] === 'Amigo');
+                }
+            });
+
+            const reserveB = document.querySelector('.team-b.reserve-player');
+            if (reserveB) {
+                reserveB.dataset.name = 'Petri';
+                reserveB.querySelector('span').innerText = 'Petri';
+                setPos(reserveB, 75, -15, true, 'B');
+            }
+        }
+
+        function applyCustom83() {
+            document.getElementById('team-b-name').value = '83';
+            const players = document.querySelectorAll('.team-b:not(.reserve-player)');
+            const names = ['Severo', 'PCD 1', 'PCD 2', 'PCD 4', 'PCD 3'];
+            const positions = [
+                {x: 54, y: 50},
+                {x: 65, y: 25},
+                {x: 65, y: 75},
+                {x: 75, y: 50},
+                {x: 97, y: 50}
+            ];
+            
+            players.forEach((p, i) => {
+                if (i < 5) {
+                    p.dataset.name = names[i];
+                    p.querySelector('span').innerText = names[i];
+                    setPos(p, positions[i].x, positions[i].y, false, 'B');
+                    setCaptainBadge(p, names[i] === 'Severo');
+                }
+            });
+
+            const reserveB = document.querySelector('.team-b.reserve-player');
+            if (reserveB) {
+                reserveB.dataset.name = 'PCD 5';
+                reserveB.querySelector('span').innerText = 'PCD 5';
+                setPos(reserveB, 75, -15, true, 'B');
+            }
+        }
+
+        function applyCustom82() {
+            document.getElementById('team-b-name').value = '82';
+            const players = document.querySelectorAll('.team-b:not(.reserve-player)');
+            const names = ['Kaique', 'Guilherme', 'Adiel', 'Leopoldo', 'Bibi'];
+            const positions = [
+                {x: 54, y: 50},
+                {x: 65, y: 25},
+                {x: 65, y: 75},
+                {x: 75, y: 50},
+                {x: 97, y: 50}
+            ];
+            
+            players.forEach((p, i) => {
+                if (i < 5) {
+                    p.dataset.name = names[i];
+                    p.querySelector('span').innerText = names[i];
+                    setPos(p, positions[i].x, positions[i].y, false, 'B');
+                    setCaptainBadge(p, names[i] === 'Guilherme');
+                }
+            });
+
+            const reserveB = document.querySelector('.team-b.reserve-player');
+            if (reserveB) {
+                reserveB.dataset.name = 'gustavo';
+                reserveB.querySelector('span').innerText = 'gustavo';
+                setPos(reserveB, 75, -15, true, 'B');
+            }
+        }
+
+        function resetPositions() {
+            clearArrows();
+            document.getElementById('team-a-name').value = '92';
+            document.getElementById('team-b-name').value = '81';
+
+            const playersA = document.querySelectorAll('.team-a:not(.reserve-player)');
+            const playersB = document.querySelectorAll('.team-b:not(.reserve-player)');
+            
+            playersA.forEach((p, i) => {
+                p.dataset.name = defaultPositions.A[i].name;
+                p.querySelector('span').innerText = defaultPositions.A[i].name;
+                setPos(p, defaultPositions.A[i].x, defaultPositions.A[i].y, false, 'A');
+                setCaptainBadge(p, defaultPositions.A[i].name === 'Henrique');
+            });
+
+            playersB.forEach((p, i) => {
+                p.dataset.name = defaultPositions.B[i].name;
+                p.querySelector('span').innerText = defaultPositions.B[i].name;
+                setPos(p, defaultPositions.B[i].x, defaultPositions.B[i].y, false, 'B');
+                setCaptainBadge(p, defaultPositions.B[i].name === 'Guilherme');
+            });
+
+            const mainBall = document.querySelector('.ball');
+            if (mainBall) {
+                setPos(mainBall, 50, 50, false);
+            }
+
+            const reserveA = document.querySelector('.team-a.reserve-player');
+            const reserveB = document.querySelector('.team-b.reserve-player');
+            if (reserveA) {
+                reserveA.dataset.name = 'Carlos';
+                reserveA.querySelector('span').innerText = 'Carlos';
+                setPos(reserveA, 30, -15, true, 'A');
+            }
+            if (reserveB) {
+                reserveB.dataset.name = 'gustavo';
+                reserveB.querySelector('span').innerText = 'gustavo';
+                setPos(reserveB, 75, -15, true, 'B');
+            }
+        }
+
+        function init() {
+            const isMobile = window.innerWidth <= 900 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            isVerticalMode = isMobile;
+            if (isVerticalMode) {
+                document.body.classList.add('vertical-court');
+            }
+            defaultPositions.A.forEach((pos, i) => createPlayer('A', i, pos.x, pos.y, pos.name));
+            defaultPositions.B.forEach((pos, i) => createPlayer('B', i, pos.x, pos.y, pos.name));
+            createPlayer('A', 5, 30, -15, 'Carlos', true);
+            createPlayer('B', 5, 75, -15, 'gustavo', true);
+            createBall();
+            setTimeout(() => {
+                resizeCanvas();
+                resetPositions();
+            }, 100);
+        }
+
+        init();
+    </script>
+</body>
+</html>
